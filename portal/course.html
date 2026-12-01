@@ -7,7 +7,9 @@
     <link rel="stylesheet" href="/css/lms.css" />
   </head>
   <body class="lms-page">
-    <main class="lms-shell" id="app">Загрузка…</main>
+    <main class="lms-shell" id="app">
+      <div class="lms-skeleton" aria-busy="true" aria-label="Загрузка курса"></div>
+    </main>
     <script type="module">
       import { api } from "/js/lms/api.js";
       import { requireUser, renderTopbar, wireLogout, accessLabel } from "/js/lms/shell.js";
@@ -50,7 +52,7 @@
         : "";
 
       document.getElementById("app").innerHTML = `
-        ${renderTopbar(user)}
+        ${renderTopbar(user, { back: { href: "/portal/dashboard.html", label: "Назад" } })}
         ${hero}
         <div class="lms-card">
           <span class="lms-badge ${badge.cls}">${badge.text}</span>
