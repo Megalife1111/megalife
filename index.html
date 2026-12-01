@@ -2,8 +2,14 @@
 <html lang="ru">
   <head>
     <meta charset="UTF-8" />
-    <meta http-equiv="refresh" content="0;url=/portal/login.html" />
-    <title>MegaLife — переход…</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MegaLife</title>
+    <link rel="stylesheet" href="/css/lms.css" />
+  </head>
+  <body class="lms-page">
+    <main class="lms-shell">
+      <div class="lms-skeleton" aria-busy="true" aria-label="Открываем MegaLife"></div>
+    </main>
     <script type="module">
       try {
         const { user } = await fetch("/api/auth/me", { credentials: "include" }).then((r) => r.json());
@@ -12,8 +18,5 @@
         location.replace("/portal/login.html");
       }
     </script>
-  </head>
-  <body>
-    <p><a href="/portal/login.html">Перейти на страницу входа</a></p>
   </body>
 </html>

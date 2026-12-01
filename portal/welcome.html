@@ -2,8 +2,14 @@
 <html lang="ru">
   <head>
     <meta charset="UTF-8" />
-    <meta http-equiv="refresh" content="0;url=/portal/dashboard.html?welcome=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Добро пожаловать — MegaLife</title>
+    <link rel="stylesheet" href="/css/lms.css" />
+  </head>
+  <body class="lms-page">
+    <main class="lms-shell">
+      <div class="lms-skeleton" aria-busy="true" aria-label="Открываем курсы"></div>
+    </main>
     <script>
       const next = new URLSearchParams(location.search).get("next");
       const dest = next
@@ -11,8 +17,5 @@
         : "/portal/dashboard.html?welcome=1";
       location.replace(dest);
     </script>
-  </head>
-  <body>
-    <p><a href="/portal/dashboard.html?welcome=1">Перейти к курсам</a></p>
   </body>
 </html>

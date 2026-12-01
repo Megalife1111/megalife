@@ -11,7 +11,7 @@
   </head>
   <body class="lms-page">
     <main class="lms-shell" id="app">
-      <p class="lms-empty">Загрузка курсов…</p>
+      <div class="lms-skeleton" aria-busy="true" aria-label="Загрузка курсов"></div>
     </main>
     <script type="module">
       import { api } from "/js/lms/api.js";
@@ -44,7 +44,7 @@
           <p class="lms-subtitle lms-page-head__sub">${subtitle}</p>
         </div>
         ${grid}`;
-      if (user) wireLogout();
+      wireLogout();
 
       mountWelcomeOnDashboard(Boolean(user));
     </script>
