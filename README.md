@@ -19,3 +19,4 @@ sudo bash deploy/install.sh
 ```
 
 Чеклист: [deploy/WHAT_TO_PROVIDE.md](./deploy/WHAT_TO_PROVIDE.md).
+<!-- deploy trigger -->
