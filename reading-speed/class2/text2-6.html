@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru" data-lms-placeholder="1">
+<html lang="ru">
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
@@ -15,7 +15,7 @@
 		<title>MegaLife - Обучающий IQ-Центр</title>
 		<link rel="stylesheet" href="/css/style.css?47" />
 	</head>
-	<body class="yellow_bg">
+	<body>
 		<header>
 			<div class="container">
 				<div class="row">
@@ -34,15 +34,78 @@
 				</div>
 			</div>
 		</header>
-		<section id="reading-by-algorithm" class="green">
+		<section id="reading">
 			<div class="container">
-				<div class="wrap green_border">
-					<h1>Дальше</h1>
-					<p class="text">В этом файле не было текста. Откройте следующее задание.</p>
-					<a class="page" href="/reading-speed/class2/text2-7.html">Продолжить</a>
+				<div class="wrap yellow_border">
+					<h1>Проверка скорости чтения</h1>
+					<div class="reading">
+						<div class="start_block act">
+							<button class="start">Начать</button><br />
+							<img src="/img/courses/reading.png" alt="reading" />
+						</div>
+						<div class="reading_block">
+							<h2>Орёл</h2>
+							<p>
+								Орёл свил себе гнездо на большой дороге, вдали от моря, и вывел детей.
+								<br />
+								Один раз возле дерева работал народ, а орёл подлетал к гнезду с большой рыбой в когтях. Люди увидали рыбу, окружили дерево, стали кричать и бросать в орла камнями.
+								<br />
+								Орёл выронил рыбу, а люди подняли её и ушли.
+								<br />
+								Орёл сел на край гнезда, а орлята подняли свои головы и стали пищать: они просили корма.
+							</p>
+							<p class="author"></p>
+							<a href="#main" class="start_test">Прочитал. Готов отвечать на вопросы</a>
+						</div>
+						<div class="test_block">
+							<span> 1. Где орёл свил гнездо? </span>
+							<input type="text" class="inp1" data-question="1. Где орёл свил гнездо?" /><br />
+							<span> 2. Для кого орёл поймал рыбу? </span>
+							<input type="text" class="inp2" data-question="2. Для кого орёл поймал рыбу?" /><br />
+							<span> 3. Как поступили люди? </span>
+							<input type="text" class="inp3" data-question="3. Как поступили люди?" />
+							<button class="end_test">Проверить</button>
+						</div>
+						<div class="result_block">
+							<div id="form" class="reading_form">
+								<label>
+									<div class="label">Имя</div>
+									<input class="name" type="text" name="name" required placeholder="Иван" />
+								</label>
+								<label>
+									<div class="label">Фамилия</div>
+									<input class="surname" type="text" name="surname" required placeholder="Иванов" />
+								</label>
+								<input class="res title" type="text" name="title" value="Текст 2-6 Орёл 67 слов" />
+							</div>
+
+							<div class="value">Количество слов в тексте:</div>
+							<div class="result num_words">67</div>
+							<br />
+							<div class="value">Время чтения:</div>
+							<div class="result"><span class="read_time">0</span> секунд</div>
+							<br />
+							<div class="value">Ответов:</div>
+							<div class="result"><span class="answers">0</span> из <span class="questions">0</span></div>
+							<br />
+							<div class="value">Скорость чтения:</div>
+							<div class="result"><span class="speed">0</span> слов в минуту</div>
+							<br /><button class="send">Отправить</button>
+							<button class="sign_up_btn">Записаться на пробное занятие</button>
+							<p>
+								Онлайн в удобное для вас время. Центр МегаЛайф. Для детей 6-12. Узнайте как улучшить концентрацию
+								внимания, памяти, скорость чтения - и Ваш ребёнок полюбит учиться.
+							</p>
+							<img class="price_list" src="/img/leaders.jpg" alt="list" />
+						</div>
+					</div>
 				</div>
 			</div>
 		</section>
+		<!--main-->
 		<footer></footer>
+		<script src="/js/jQuery.js?47"></script>
+		<script type="text/javascript" src="/js/script.js?47"></script>
+		<script type="text/javascript" src="/js/reading-speed.js?47"></script>
 	</body>
 </html>
