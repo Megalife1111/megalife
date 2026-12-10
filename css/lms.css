@@ -870,10 +870,14 @@
     max-width: 100%;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
+    align-items: start;
   }
 
-  .lms-banner-card__media img {
-    aspect-ratio: 5 / 4;
+  .lms-banner-card__media img,
+  .lms-course-hero img {
+    aspect-ratio: auto;
+    height: auto;
+    object-fit: contain;
   }
 
   .lms-banner-card__progress {
