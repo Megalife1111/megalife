@@ -1,8 +1,17 @@
 import { sqlGet, sqlAll } from "../db.js";
 
+async function isAdmin(userId) {
+  const user = await sqlGet(`SELECT role FROM users WHERE id = ?`, [userId]);
+  return user?.role === "admin";
+}
+
 export async function getCourseAccessState(userId, course) {
   if (!userId) {
     return { canView: false, status: "login_required", canRequest: false };
+  }
+
+  if (await isAdmin(userId)) {
+    return { canView: true, status: "granted", canRequest: false };
   }
 
   if (course.access_mode === "open") {
@@ -64,6 +73,8 @@ export async function userCanAccessMaterial(userId, materialId) {
     id: material.course_id,
     access_mode: material.access_mode,
   };
+  if (await isAdmin(userId)) return { allowed: true, material };
+
   const access = await getCourseAccessState(userId, course);
   if (!access.canView) {
     return { allowed: false, reason: "no_course_access", material };
