@@ -41,9 +41,9 @@ function statusPill(access, canView, accessMode) {
 function resolveHref(course) {
   const { access } = course;
   if (access.status === "login_required") {
-    return `/portal/login.html?next=${encodeURIComponent(`course.html?id=${course.id}`)}`;
+    return `/portal/login.html?next=${encodeURIComponent(`/portal/course.html?id=${course.id}`)}`;
   }
-  return `course.html?id=${course.id}`;
+  return `/portal/course.html?id=${course.id}`;
 }
 
 export function renderCourseTile(course) {

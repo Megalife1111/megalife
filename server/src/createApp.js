@@ -1,4 +1,5 @@
 import express from "express";
+import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import session from "express-session";
@@ -17,7 +18,9 @@ import {
   isProtectedLegacyPath,
   checkLegacyPathAccess,
   resolveLegacyFile,
+  findLegacyCourse,
 } from "./lib/legacy-static.js";
+import { injectLessonChrome } from "./lib/lesson-chrome.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.join(__dirname, "..", "..");
@@ -157,12 +160,18 @@ app.use(async (req, res, next) => {
       );
   }
 
-  if (isVercel) {
-    const file = resolveLegacyFile(req.path);
-    if (file) return res.sendFile(file);
-    return res.status(404).send("Not found");
+  const file = resolveLegacyFile(req.path);
+  if (!file) {
+    if (isVercel) return res.status(404).send("Not found");
+    return next();
   }
-  return next();
+  if (/\.html?$/i.test(file)) {
+    const course = await findLegacyCourse(req.path);
+    const html = injectLessonChrome(fs.readFileSync(file, "utf8"), course || {});
+    res.setHeader("Cache-Control", "private, no-store");
+    return res.type("html").send(html);
+  }
+  return res.sendFile(file);
 });
 
 if (!isVercel) {

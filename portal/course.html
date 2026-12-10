@@ -17,13 +17,17 @@
 
       const user = await requireUser();
       const id = new URLSearchParams(location.search).get("id");
-      if (!id) location.href = "dashboard.html";
+      if (!id || !/^\d+$/.test(id)) {
+        location.replace("/portal/dashboard.html");
+        throw new Error("missing id");
+      }
 
+      const backHome = { back: { href: "/portal/dashboard.html", label: "Назад" } };
       let data;
       try {
         data = await api(`/api/courses/${id}`);
       } catch (e) {
-        document.getElementById("app").innerHTML = `${renderTopbar(user)}<div class="lms-card lms-alert-error">${e.message}</div>`;
+        document.getElementById("app").innerHTML = `${renderTopbar(user, backHome)}<div class="lms-card lms-alert-error">${e.message}</div>`;
         wireLogout();
         throw e;
       }
@@ -34,7 +38,7 @@
           const done = m.progress.status === "completed";
           const cls = ["lms-material-item", done ? "done" : "", m.locked ? "locked" : ""].filter(Boolean).join(" ");
           const link = !m.locked && data.access.canView
-            ? `<a class="lms-btn lms-btn-primary" href="material.html?id=${m.id}">Открыть</a>`
+            ? `<a class="lms-btn lms-btn-primary" href="/portal/material.html?id=${m.id}">Открыть</a>`
             : `<span class="lms-badge lms-badge-blocked">Заблокировано</span>`;
           return `<li class="${cls}">
             <div>
@@ -52,7 +56,7 @@
         : "";
 
       document.getElementById("app").innerHTML = `
-        ${renderTopbar(user, { back: { href: "/portal/dashboard.html", label: "Назад" } })}
+        ${renderTopbar(user, backHome)}
         ${hero}
         <div class="lms-card">
           <span class="lms-badge ${badge.cls}">${badge.text}</span>

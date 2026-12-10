@@ -3,54 +3,40 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Материал — MegaLife</title>
+    <title>Занятие — MegaLife</title>
     <link rel="stylesheet" href="/css/lms.css" />
   </head>
   <body class="lms-page">
     <main class="lms-shell" id="app">
-      <div class="lms-skeleton" aria-busy="true" aria-label="Загрузка урока"></div>
+      <div class="lms-skeleton" aria-busy="true" aria-label="Открываем занятие"></div>
     </main>
     <script type="module">
       import { api } from "/js/lms/api.js";
       import { requireUser, renderTopbar, wireLogout } from "/js/lms/shell.js";
-      import { revealEmbeddedLesson } from "/js/lms/embed-lesson.js";
 
       const user = await requireUser();
+      if (!user) throw new Error("auth");
       const id = new URLSearchParams(location.search).get("id");
-      if (!id) location.href = "dashboard.html";
+      const home = { back: { href: "/portal/dashboard.html", label: "Назад" } };
 
-      const data = await api(`/api/courses/materials/${id}`);
-      await api(`/api/courses/materials/${id}/progress`, {
-        method: "POST",
-        body: { status: "in_progress" },
-      });
+      if (!id || !/^\d+$/.test(id)) {
+        location.replace("/portal/dashboard.html");
+        throw new Error("missing id");
+      }
 
-      const done = data.progress.status === "completed";
-      document.getElementById("app").innerHTML = `
-        ${renderTopbar(user, { back: { href: "course.html?id=${data.course.id}", label: "Назад" } })}
-        <div class="lms-card">
-          <h1 class="lms-title">${data.material.title}</h1>
-          <p class="lms-subtitle">${data.course.title}</p>
-          <button type="button" class="lms-btn lms-btn-primary lms-btn-block" id="complete-btn" ${done ? "disabled" : ""}>
-            ${done ? "Материал пройден" : "Отметить как пройденный"}
-          </button>
-        </div>
-        <div class="lms-frame-wrap" aria-busy="true">
-          <div class="lms-skeleton lms-skeleton--frame" aria-hidden="true"></div>
-          <iframe class="lms-frame" title="${data.material.title}" src="${data.material.content_url}"></iframe>
-        </div>`;
-      wireLogout();
-      revealEmbeddedLesson(document.querySelector(".lms-frame"));
-
-      document.getElementById("complete-btn")?.addEventListener("click", async () => {
-        const btn = document.getElementById("complete-btn");
-        btn.disabled = true;
+      try {
+        const data = await api(`/api/courses/materials/${id}`);
         await api(`/api/courses/materials/${id}/progress`, {
           method: "POST",
-          body: { status: "completed", metadata: { source: "portal" } },
+          body: { status: "in_progress", metadata: { source: "portal" } },
         });
-        btn.textContent = "Материал пройден";
-      });
+        const url = data.material.content_url || "";
+        if (!url.startsWith("/")) throw new Error("Материал не найден.");
+        location.replace(url);
+      } catch (e) {
+        document.getElementById("app").innerHTML = `${renderTopbar(user, home)}<div class="lms-card lms-alert-error">${e.message || "Не удалось открыть занятие."}</div>`;
+        wireLogout();
+      }
     </script>
   </body>
 </html>

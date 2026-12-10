@@ -25,7 +25,7 @@ export function isProtectedLegacyPath(urlPath) {
   return PROTECTED_PREFIXES.some((p) => urlPath.startsWith(p));
 }
 
-async function courseForLegacyPath(urlPath) {
+export async function findLegacyCourse(urlPath) {
   const direct = await sqlGet(
     `SELECT id, access_mode FROM courses WHERE legacy_index_path = ? AND is_active = 1`,
     [urlPath],
@@ -60,7 +60,7 @@ export async function checkLegacyPathAccess(userId, urlPath) {
 
   if (!userId) return { allowed: false, reason: "login_required" };
 
-  const hit = await courseForLegacyPath(urlPath);
+  const hit = await findLegacyCourse(urlPath);
   if (!hit) return { allowed: true, unknownPath: true };
 
   if (hit.materialId) {
