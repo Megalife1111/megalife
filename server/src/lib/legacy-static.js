@@ -25,6 +25,29 @@ export function isProtectedLegacyPath(urlPath) {
   return PROTECTED_PREFIXES.some((p) => urlPath.startsWith(p));
 }
 
+export function directoryPrefix(filePath) {
+  if (!filePath || !filePath.startsWith("/")) return null;
+  const slash = filePath.lastIndexOf("/");
+  if (slash <= 0) return null;
+  return filePath.slice(0, slash + 1);
+}
+
+export function pickLegacyCourse(urlPath, candidates) {
+  let best = null;
+  let bestLen = 0;
+  for (const candidate of candidates) {
+    for (const prefix of candidate.prefixes || []) {
+      if (!prefix || prefix === "/" || !urlPath.startsWith(prefix)) continue;
+      if (prefix.length > bestLen) {
+        best = candidate;
+        bestLen = prefix.length;
+      }
+    }
+  }
+  if (!best) return null;
+  return { id: best.id, access_mode: best.access_mode };
+}
+
 export async function findLegacyCourse(urlPath) {
   const direct = await sqlGet(
     `SELECT id, access_mode FROM courses WHERE legacy_index_path = ? AND is_active = 1`,
@@ -41,18 +64,25 @@ export async function findLegacyCourse(urlPath) {
   );
   if (material) return { id: material.course_id, access_mode: material.access_mode, materialId: material.id };
 
-  const courses = await sqlAll(`SELECT id, access_mode, legacy_index_path FROM courses WHERE is_active = 1`);
-  for (const c of courses) {
-    if (c.legacy_index_path && urlPath.startsWith(c.legacy_index_path.replace(/\/[^/]+$/, "/"))) {
-      return c;
+  const courses = await sqlAll(
+    `SELECT c.id, c.access_mode, c.legacy_index_path, m.content_url
+     FROM courses c
+     LEFT JOIN materials m ON m.course_id = c.id AND m.is_active = 1
+     WHERE c.is_active = 1`,
+  );
+  const byId = new Map();
+  for (const row of courses) {
+    let candidate = byId.get(row.id);
+    if (!candidate) {
+      candidate = { id: row.id, access_mode: row.access_mode, prefixes: [] };
+      byId.set(row.id, candidate);
     }
-    const prefixMaterials = await sqlGet(
-      `SELECT m.id FROM materials m WHERE m.course_id = ? AND m.is_active = 1 AND ? LIKE m.content_url || '%' LIMIT 1`,
-      [c.id, urlPath],
-    );
-    if (prefixMaterials) return { id: c.id, access_mode: c.access_mode, materialId: prefixMaterials.id };
+    for (const filePath of [row.legacy_index_path, row.content_url]) {
+      const prefix = directoryPrefix(filePath);
+      if (prefix && !candidate.prefixes.includes(prefix)) candidate.prefixes.push(prefix);
+    }
   }
-  return null;
+  return pickLegacyCourse(urlPath, [...byId.values()]);
 }
 
 export async function checkLegacyPathAccess(userId, urlPath) {

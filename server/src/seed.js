@@ -1,5 +1,16 @@
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
 import bcrypt from "bcryptjs";
 import { initDb, sqlGet, sqlRun } from "./db.js";
+
+const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+
+function materialIsUsable(urlPath) {
+  const abs = path.join(rootDir, urlPath.replace(/^\//, ""));
+  if (!fs.existsSync(abs) || !fs.statSync(abs).isFile() || fs.statSync(abs).size === 0) return false;
+  return !fs.readFileSync(abs, "utf8").slice(0, 800).includes("data-lms-placeholder");
+}
 
 const banner = (slug) => `/img/lms-banners/${slug}.jpg`;
 
@@ -235,20 +246,26 @@ async function seed() {
     await sqlRun(`DELETE FROM materials WHERE course_id = ?`, [courseId]);
 
     if (course.lessonCount) {
+      let order = 0;
       for (let i = 1; i <= course.lessonCount; i++) {
+        const url = `${course.lessonPrefix}${i}.html`;
+        if (!materialIsUsable(url)) continue;
+        order += 1;
         await sqlRun(
           `INSERT INTO materials (course_id, title, sort_order, content_url, content_type)
            VALUES (?, ?, ?, ?, 'legacy_html')`,
-          [courseId, `Занятие ${i}`, i, `${course.lessonPrefix}${i}.html`],
+          [courseId, `Занятие ${i}`, order, url],
         );
       }
     } else if (course.materials) {
-      for (let idx = 0; idx < course.materials.length; idx++) {
-        const m = course.materials[idx];
+      let order = 0;
+      for (const m of course.materials) {
+        if (!materialIsUsable(m.url)) continue;
+        order += 1;
         await sqlRun(
           `INSERT INTO materials (course_id, title, sort_order, content_url, content_type)
            VALUES (?, ?, ?, ?, 'legacy_html')`,
-          [courseId, m.title, idx + 1, m.url],
+          [courseId, m.title, order, m.url],
         );
       }
     }
