@@ -20,6 +20,7 @@ import {
   resolveLegacyFile,
   findLegacyCourse,
 } from "./lib/legacy-static.js";
+import { resolveLegacyRequestPath } from "./lib/legacy-paths.js";
 import { injectLessonChrome } from "./lib/lesson-chrome.js";
 import { applyLessonGate } from "./lib/lesson-progress.js";
 
@@ -146,14 +147,18 @@ app.get("/", (req, res) => {
 
 app.use(async (req, res, next) => {
   if (req.method !== "GET" && req.method !== "HEAD") return next();
-  if (!isProtectedLegacyPath(req.path)) return next();
+  const lessonPath = resolveLegacyRequestPath(
+    req.path,
+    req.get("x-megalife-legacy-path") || req.query?.legacyPath,
+  );
+  if (!isProtectedLegacyPath(lessonPath)) return next();
 
-  const check = await checkLegacyPathAccess(req.session?.userId, req.path);
+  const check = await checkLegacyPathAccess(req.session?.userId, lessonPath);
   if (!check.allowed) {
     if (check.reason === "login_required") {
-      return res.redirect(`/portal/login.html?next=${encodeURIComponent(req.originalUrl)}`);
+      return res.redirect(`/portal/login.html?next=${encodeURIComponent(lessonPath)}`);
     }
-    const course = await findLegacyCourse(req.path);
+    const course = await findLegacyCourse(lessonPath);
     const backHref = course?.id ? `/portal/course.html?id=${course.id}` : "/portal/dashboard.html";
     const sequential = check.reason === "sequential_lock";
     return res
@@ -166,16 +171,16 @@ app.use(async (req, res, next) => {
       );
   }
 
-  const file = resolveLegacyFile(req.path);
+  const file = resolveLegacyFile(lessonPath);
   if (!file) {
     if (isVercel) return res.status(404).send("Not found");
     return next();
   }
   if (/\.html?$/i.test(file)) {
-    const course = await findLegacyCourse(req.path);
+    const course = await findLegacyCourse(lessonPath);
     const raw = fs.readFileSync(file, "utf8");
     const gated = course?.id
-      ? await applyLessonGate(raw, req.path, req.session?.userId, course.id)
+      ? await applyLessonGate(raw, lessonPath, req.session?.userId, course.id)
       : { html: raw, lessonPath: null, isMenu: false };
     const html = injectLessonChrome(gated.html, {
       ...(course || {}),
