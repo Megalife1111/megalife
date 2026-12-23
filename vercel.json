@@ -12,6 +12,7 @@
     { "source": "/conformity/:path*", "destination": "/api/index" },
     { "source": "/texts/:path*", "destination": "/api/index" },
     { "source": "/reading-by-algorithm/:path*", "destination": "/api/index" },
+    { "source": "/online-trainers/:path*", "destination": "/api/index" },
     { "source": "/motivational-trainer.html", "destination": "/api/index" },
     { "source": "/memory.html", "destination": "/api/index" },
     { "source": "/emotional-intelligence.html", "destination": "/api/index" },
@@ -28,7 +29,7 @@
     "api/index.js": {
       "memory": 1024,
       "maxDuration": 30,
-      "includeFiles": "server/src/**"
+      "includeFiles": "{server/src/**,courses/**,homework/**,english/**,reading/**,reading-speed/**,conformity/**,texts/**,reading-by-algorithm/**,online-trainers/**,motivational-trainer.html,memory.html,emotional-intelligence.html}"
     }
   },
   "buildCommand": "npm run vercel-build"

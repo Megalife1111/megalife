@@ -1,30 +1,14 @@
 import path from "path";
 import fs from "fs";
-import { fileURLToPath } from "url";
 import { sqlGet, sqlAll } from "../db.js";
 import { getCourseAccessState, userCanAccessMaterial } from "./access.js";
 import { checkLessonSequenceAccess } from "./lesson-progress.js";
+import { isProtectedLegacyPath } from "./legacy-paths.js";
+import { siteRoot } from "./site-root.js";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const rootDir = path.join(__dirname, "..", "..", "..");
+export { isProtectedLegacyPath };
 
-const PROTECTED_PREFIXES = [
-  "/courses/",
-  "/homework/",
-  "/english/",
-  "/reading/",
-  "/reading-speed/",
-  "/conformity/",
-  "/texts/",
-  "/reading-by-algorithm/",
-];
-
-export function isProtectedLegacyPath(urlPath) {
-  if (!urlPath || urlPath.startsWith("/api") || urlPath.startsWith("/portal")) return false;
-  if (urlPath === "/motivational-trainer.html") return true;
-  if (urlPath === "/memory.html" || urlPath === "/emotional-intelligence.html") return true;
-  return PROTECTED_PREFIXES.some((p) => urlPath.startsWith(p));
-}
+const rootDir = siteRoot();
 
 export function directoryPrefix(filePath) {
   if (!filePath || !filePath.startsWith("/")) return null;
@@ -107,9 +91,12 @@ export async function checkLegacyPathAccess(userId, urlPath) {
 }
 
 export function resolveLegacyFile(urlPath) {
-  const safe = path.normalize(urlPath).replace(/^(\.\.[/\\])+/, "");
-  const abs = path.join(rootDir, safe);
-  if (!abs.startsWith(rootDir)) return null;
+  if (!urlPath || String(urlPath).includes("..") || String(urlPath).includes("\0")) return null;
+  const safe = path.normalize(String(urlPath)).replace(/^[/\\]+/, "");
+  if (!safe) return null;
+  const abs = path.resolve(rootDir, safe);
+  const relative = path.relative(rootDir, abs);
+  if (!relative || relative.startsWith("..") || path.isAbsolute(relative)) return null;
   if (!fs.existsSync(abs) || fs.statSync(abs).isDirectory()) return null;
   return abs;
 }
