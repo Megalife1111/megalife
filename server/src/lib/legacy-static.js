@@ -3,6 +3,7 @@ import fs from "fs";
 import { fileURLToPath } from "url";
 import { sqlGet, sqlAll } from "../db.js";
 import { getCourseAccessState, userCanAccessMaterial } from "./access.js";
+import { checkLessonSequenceAccess } from "./lesson-progress.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.join(__dirname, "..", "..", "..");
@@ -95,12 +96,14 @@ export async function checkLegacyPathAccess(userId, urlPath) {
 
   if (hit.materialId) {
     const m = await userCanAccessMaterial(userId, hit.materialId);
-    return { allowed: m.allowed, reason: m.reason };
+    if (!m.allowed) return { allowed: false, reason: m.reason };
+  } else {
+    const course = await sqlGet(`SELECT * FROM courses WHERE id = ?`, [hit.id]);
+    const access = await getCourseAccessState(userId, course);
+    if (!access.canView) return { allowed: false, reason: access.status };
   }
 
-  const course = await sqlGet(`SELECT * FROM courses WHERE id = ?`, [hit.id]);
-  const access = await getCourseAccessState(userId, course);
-  return { allowed: access.canView, reason: access.status };
+  return checkLessonSequenceAccess(userId, urlPath, hit.id);
 }
 
 export function resolveLegacyFile(urlPath) {

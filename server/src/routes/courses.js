@@ -6,6 +6,7 @@ import {
   userCanAccessMaterial,
   computeCourseProgress,
 } from "../lib/access.js";
+import { saveLessonProgress } from "../lib/lesson-progress.js";
 
 const router = Router();
 
@@ -81,8 +82,14 @@ router.post("/materials/:materialId/progress", requireAuth, async (req, res) => 
     `INSERT INTO material_progress (user_id, material_id, status, completed_at, metadata, updated_at)
      VALUES (?, ?, ?, ?, ?, datetime('now'))
      ON CONFLICT(user_id, material_id) DO UPDATE SET
-       status = excluded.status,
-       completed_at = excluded.completed_at,
+       status = CASE
+         WHEN material_progress.status = 'completed' AND excluded.status = 'in_progress' THEN 'completed'
+         ELSE excluded.status
+       END,
+       completed_at = CASE
+         WHEN material_progress.status = 'completed' AND excluded.status = 'in_progress' THEN material_progress.completed_at
+         ELSE excluded.completed_at
+       END,
        metadata = excluded.metadata,
        updated_at = datetime('now')`,
     [
@@ -95,6 +102,15 @@ router.post("/materials/:materialId/progress", requireAuth, async (req, res) => 
   );
 
   const progress = await computeCourseProgress(req.session.userId, check.material.course_id);
+  res.json({ ok: true, progress });
+});
+
+router.post("/lessons/progress", requireAuth, async (req, res) => {
+  const result = await saveLessonProgress(req.session.userId, req.body?.path, req.body?.status);
+  if (!result.ok) {
+    return res.status(result.status || 400).json({ error: result.error });
+  }
+  const progress = await computeCourseProgress(req.session.userId, result.courseId);
   res.json({ ok: true, progress });
 });
 

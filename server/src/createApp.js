@@ -21,6 +21,7 @@ import {
   findLegacyCourse,
 } from "./lib/legacy-static.js";
 import { injectLessonChrome } from "./lib/lesson-chrome.js";
+import { applyLessonGate } from "./lib/lesson-progress.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.join(__dirname, "..", "..");
@@ -152,11 +153,16 @@ app.use(async (req, res, next) => {
     if (check.reason === "login_required") {
       return res.redirect(`/portal/login.html?next=${encodeURIComponent(req.originalUrl)}`);
     }
+    const course = await findLegacyCourse(req.path);
+    const backHref = course?.id ? `/portal/course.html?id=${course.id}` : "/portal/dashboard.html";
+    const sequential = check.reason === "sequential_lock";
     return res
       .status(403)
       .type("html")
       .send(
-        `<!DOCTYPE html><html lang="ru"><meta charset="utf-8"><title>Доступ закрыт</title><body style="font-family:sans-serif;padding:2rem"><h1>Доступ пока закрыт</h1><p>Раздел откроется после подтверждения администратором.</p><p><a href="/portal/dashboard.html">Вернуться в каталог</a></p></body></html>`,
+        sequential
+          ? `<!DOCTYPE html><html lang="ru"><meta charset="utf-8"><title>Задание закрыто</title><body style="font-family:sans-serif;padding:2rem"><h1>Задание пока закрыто</h1><p>Сначала выполните предыдущее задание.</p><p><a href="${backHref}">Вернуться к курсу</a></p></body></html>`
+          : `<!DOCTYPE html><html lang="ru"><meta charset="utf-8"><title>Доступ закрыт</title><body style="font-family:sans-serif;padding:2rem"><h1>Доступ пока закрыт</h1><p>Раздел откроется после подтверждения администратором.</p><p><a href="/portal/dashboard.html">Вернуться в каталог</a></p></body></html>`,
       );
   }
 
@@ -167,7 +173,15 @@ app.use(async (req, res, next) => {
   }
   if (/\.html?$/i.test(file)) {
     const course = await findLegacyCourse(req.path);
-    const html = injectLessonChrome(fs.readFileSync(file, "utf8"), course || {});
+    const raw = fs.readFileSync(file, "utf8");
+    const gated = course?.id
+      ? await applyLessonGate(raw, req.path, req.session?.userId, course.id)
+      : { html: raw, lessonPath: null, isMenu: false };
+    const html = injectLessonChrome(gated.html, {
+      ...(course || {}),
+      materialId: gated.isMenu ? null : course?.materialId,
+      lessonPath: gated.lessonPath,
+    });
     res.setHeader("Cache-Control", "private, no-store");
     return res.type("html").send(html);
   }

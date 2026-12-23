@@ -19,6 +19,19 @@ test("unsafe ids fall back to the catalog and omit the done button", () => {
   assert.doesNotMatch(html, /1"><script>/);
 });
 
+test("inner folder lessons get a done button from the lesson path", () => {
+  const html = injectLessonChrome(page, { id: 15, lessonPath: "/reading-speed/class1/text1-1.html" });
+  assert.match(html, /data-lesson="\/reading-speed\/class1\/text1-1.html"/);
+  assert.match(html, /\/api\/courses\/lessons\/progress/);
+  assert.match(html, /<button/);
+});
+
+test("unsafe lesson paths omit the done button", () => {
+  const html = injectLessonChrome(page, { id: 15, lessonPath: '/x.html"><script>' });
+  assert.doesNotMatch(html, /<button/);
+  assert.doesNotMatch(html, /<script>"/);
+});
+
 test("chrome is inserted once", () => {
   const once = injectLessonChrome(page, { id: 2, materialId: 3 });
   const twice = injectLessonChrome(once, { id: 9, materialId: 9 });
