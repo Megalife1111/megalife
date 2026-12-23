@@ -1,6 +1,6 @@
 # Деплой на Vercel
 
-Статика (HTML, CSS, JS, картинки) отдаётся CDN Vercel. API и Telegram — serverless-функция `api/index.js` (Express), rewrite `/api/*` → `/api`.
+CSS, JS и картинки отдаёт CDN Vercel. HTML занятий сначала проходит через `middleware.js` и serverless-функцию `api/index.js`, чтобы проверить вход и открыть следующее задание только после предыдущего. API и Telegram тоже идут в `api/index.js`, rewrite `/api/*` → `/api`.
 
 **Install на Vercel:** в корне лежит `.npmrc` (`omit=dev`), чтобы даже при `npm install` не собирался нативный `better-sqlite3` (локальный SQLite только для dev). В `vercel.json` задано `npm ci --omit=dev`. Если в Vercel → **Settings → Build** переопределён Install Command, оставьте `npm ci --omit=dev` или пусто (сработает `.npmrc`).
 
@@ -67,7 +67,7 @@ vercel dev
 |---|-----|--------|
 | SQLite на диске | да | нет (Turso) |
 | PHP | php-fpm | Node `/api/telegram` + rewrite `send_*.php` |
-| `LMS_PROTECT_LEGACY` | да | нет (статика без middleware) |
+| Защита HTML занятий | сервер | `middleware.js` передаёт страницы в `api/index.js` |
 
 ## 5. Проверка после деплоя
 
