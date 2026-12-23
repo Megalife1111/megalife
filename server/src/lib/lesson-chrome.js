@@ -6,16 +6,24 @@ function positiveInt(value) {
   return n;
 }
 
+function safeLessonPath(value) {
+  if (typeof value !== "string") return null;
+  if (!/^\/[A-Za-z0-9._\-\/]+\.html$/.test(value)) return null;
+  return value;
+}
+
 export function injectLessonChrome(html, ctx = {}) {
   if (typeof html !== "string" || html.includes('id="lms-lesson-bar"')) return html;
 
   const courseId = positiveInt(ctx.id);
   const materialId = positiveInt(ctx.materialId);
+  const lessonPath = safeLessonPath(ctx.lessonPath);
   const backHref = courseId ? `/portal/course.html?id=${courseId}` : "/portal/dashboard.html";
-  const doneButton = materialId
-    ? `<button type="button" class="lms-lesson-done" data-material="${materialId}">Готово</button>`
+  const doneButton = materialId || lessonPath
+    ? `<button type="button" class="lms-lesson-done"${materialId ? ` data-material="${materialId}"` : ""}${lessonPath ? ` data-lesson="${lessonPath}"` : ""}>Готово</button>`
     : "";
   const materialLiteral = materialId ?? "null";
+  const lessonLiteral = lessonPath ? JSON.stringify(lessonPath) : "null";
 
   const style = `<style id="lms-lesson-style">
     body:has(#lms-lesson-bar) { padding-top: 46px !important; }
@@ -59,17 +67,32 @@ export function injectLessonChrome(html, ctx = {}) {
 <script>
 (function () {
   var materialId = ${materialLiteral};
+  var lessonPath = ${lessonLiteral};
   function csrf() {
     return fetch("/api/auth/csrf", { credentials: "include" }).then(function (r) { return r.json(); });
   }
   function save(status) {
-    if (!materialId) return Promise.resolve();
+    if (!materialId && !lessonPath) return Promise.resolve();
     return csrf().then(function (data) {
-      return fetch("/api/courses/materials/" + materialId + "/progress", {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json", "X-CSRF-Token": data.csrfToken },
-        body: JSON.stringify({ status: status, metadata: { source: "lesson" } })
+      var jobs = [];
+      if (materialId) {
+        jobs.push(fetch("/api/courses/materials/" + materialId + "/progress", {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json", "X-CSRF-Token": data.csrfToken },
+          body: JSON.stringify({ status: status, metadata: { source: "lesson" } })
+        }));
+      }
+      if (lessonPath) {
+        jobs.push(fetch("/api/courses/lessons/progress", {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json", "X-CSRF-Token": data.csrfToken },
+          body: JSON.stringify({ path: lessonPath, status: status })
+        }));
+      }
+      return Promise.all(jobs).then(function (responses) {
+        if (responses.some(function (r) { return !r.ok; })) throw new Error("save failed");
       });
     });
   }
