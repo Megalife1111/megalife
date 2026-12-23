@@ -122,6 +122,12 @@ export async function computeCourseProgress(userId, courseId) {
   );
   const completed = completedRow?.c ?? 0;
 
+  const { folderCourseProgress } = await import("./lesson-progress.js");
+  const folder = await folderCourseProgress(userId, courseId);
+  if (folder) {
+    return { ...folder, accessible: true };
+  }
+
   const percent = total === 0 ? 0 : Math.round((completed / total) * 100);
   return { percent, completed, total, accessible: true };
 }
